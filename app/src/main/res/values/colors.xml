@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+
+    <color name="couleurSousTitre">#06949E</color>
+
+    <color name="couleurTitre">#0E8891</color>
+
+    <color name="couleurFondBouton">#A5DDE1</color>
+
+    <color name="couleurLibelle">#082D73</color>
+
 </resources>

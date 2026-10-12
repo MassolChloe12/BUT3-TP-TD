@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<resources>
+
+    <style
+        name="AppTheme"
+        parent="android:style/Theme.Material.Light.NoActionBar">
+
+        <item name="android:colorAccent">
+            @color/couleurTitre
+        </item>
+
+        <item name="android:statusBarColor">
+            @color/couleurTitre
+        </item>
+
+    </style>
+
+    <style name="StyleBouton">
+
+        <item name="android:backgroundTint">
+            @color/couleurFondBouton
+        </item>
+
+        <item name="android:textColor">
+            @color/couleurLibelle
+        </item>
+
+        <item name="android:textStyle">
+            bold
+        </item>
+
+        <item name="android:layout_width">
+            match_parent
+        </item>
+
+        <item name="android:layout_height">
+            wrap_content
+        </item>
+
+        <item name="android:layout_marginTop">
+            @dimen/petite_marge
+        </item>
+
+        <item name="android:textSize">
+            @dimen/taille_libelle_bouton
+        </item>
+
+    </style>
+
+</resources>
