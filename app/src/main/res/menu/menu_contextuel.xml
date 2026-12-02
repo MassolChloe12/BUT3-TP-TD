@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/voir_coefficient" android:title="@string/voir_coefficient" android:showAsAction="never" />
+    <item android:id="@+id/voir_parcours" android:title="@string/voir_parcours" android:showAsAction="never" />
+    <item android:id="@+id/annuler" android:title="@string/annuler" android:showAsAction="never" />
+</menu>

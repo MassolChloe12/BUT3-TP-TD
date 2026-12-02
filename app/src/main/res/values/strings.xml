@@ -9,34 +9,15 @@
         Liste des ressources du semestre 4
     </string>
 
-    <!-- Libellés des boutons -->
-
-    <string name="libelle_tous">
-        Toutes les ressources
-    </string>
-
-    <string name="libelle_commun">
-        Ressources Tronc Commun
-    </string>
-
-    <string name="libelle_axeA">
-        Ressources Parcours A
-    </string>
-
-    <string name="libelle_axeB">
-        Ressources Parcours D
-    </string>
-
-    <!-- Messages Toast -->
-
-    <string name="message_toast">
-        Vous avez sélectionné la ressource %s. Merci !
-    </string>
-
-    <string name="message_toast_coef">
-        "Vous avez sélectionné la ressource %s. "
-        "Son coefficient est %.1f"
-    </string>
+    <string name="toutes">Toutes les ressources</string>
+    <string name="commun">Tronc commun</string>
+    <string name="parcours_a">Parcours A</string>
+    <string name="parcours_d">Parcours D</string>
+    <string name="voir_coefficient">Voir le coefficient</string>
+    <string name="voir_parcours">Voir le parcours</string>
+    <string name="annuler">Annuler</string>
+    <string name="message_toast_coef">%1$s — coefficient %2$.1f</string>
+    <string name="message_parcours">%1$s — %2$s</string>
 
     <!-- Ressources du tronc commun -->
 

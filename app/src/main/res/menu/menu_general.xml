@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/toutes" android:title="@string/toutes" android:showAsAction="never" />
+    <item android:id="@+id/commun" android:title="@string/commun" android:showAsAction="never" />
+    <item android:id="@+id/parcours_a" android:title="@string/parcours_a" android:showAsAction="never" />
+    <item android:id="@+id/parcours_d" android:title="@string/parcours_d" android:showAsAction="never" />
+</menu>
