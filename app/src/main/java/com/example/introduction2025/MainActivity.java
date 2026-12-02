@@ -1,123 +1,134 @@
 package com.example.introduction2025;
 
-import android.app.Activity;
 import android.os.Bundle;
-import android.view.ContextMenu;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.ListView;
+import android.widget.EditText;
+import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.Toolbar;
+import androidx.appcompat.app.AppCompatActivity;
+import com.android.volley.*;
+import com.android.volley.toolbox.JsonArrayRequest;
+import com.android.volley.toolbox.Volley;
+import org.json.*;
+import java.text.Normalizer;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
 
-import java.util.ArrayList;
-import java.util.List;
-
-public class MainActivity extends Activity {
-    private final List<Integer> coefficients = new ArrayList<>();
-    private final List<Integer> parcours = new ArrayList<>();
-    private ArrayAdapter<String> adaptateur;
-    private Toolbar barre;
-    private int filtre;
+public class MainActivity extends AppCompatActivity {
+    private static final String API = "https://geo.api.gouv.fr/";
+    private RequestQueue file;
+    private EditText postal, departement, commune;
+    private TextView noms, codes;
 
     @Override
     protected void onCreate(Bundle etat) {
         super.onCreate(etat);
         setContentView(R.layout.activity_main);
-        View racine = findViewById(R.id.activity_main);
-        int marge = getResources().getDimensionPixelSize(R.dimen.activity_horizontal_margin);
-        int verticale = getResources().getDimensionPixelSize(R.dimen.activity_vertical_margin);
-        racine.setOnApplyWindowInsetsListener((vue, insets) -> {
-            vue.setPadding(marge + insets.getSystemWindowInsetLeft(), verticale + insets.getSystemWindowInsetTop(),
-                    marge + insets.getSystemWindowInsetRight(), verticale + insets.getSystemWindowInsetBottom());
+        View contenu = findViewById(android.R.id.content);
+        contenu.setOnApplyWindowInsetsListener((vue, insets) -> {
+            vue.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
             return insets;
         });
-        barre = findViewById(R.id.barre_menu);
-        setActionBar(barre);
-        barre.setTitle(R.string.texte_titre);
-        ListView liste = findViewById(R.id.liste_module);
-        adaptateur = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1);
-        liste.setAdapter(adaptateur);
-        afficher(etat == null ? R.id.toutes : etat.getInt("filtre", R.id.toutes));
-        registerForContextMenu(liste);
-        liste.setOnItemClickListener((parent, vue, position, id) -> liste.showContextMenuForChild(vue));
+        postal = findViewById(R.id.saisie_code_postal);
+        departement = findViewById(R.id.saisie_departement);
+        commune = findViewById(R.id.saisie_commune);
+        noms = findViewById(R.id.zone_resultat);
+        codes = findViewById(R.id.zone_resultat_code);
+        file = BuildConfig.PROXY_IUT ? Volley.newRequestQueue(this, new GestionProxy())
+                : Volley.newRequestQueue(this);
     }
 
-    @Override
-    protected void onSaveInstanceState(Bundle etat) {
-        super.onSaveInstanceState(etat);
-        etat.putInt("filtre", filtre);
+    private void effacer(TextView resultat) {
+        file.cancelAll(resultat);
+        resultat.setText("");
     }
 
-    private void afficher(int choix) {
-        filtre = choix;
-        adaptateur.setNotifyOnChange(false);
-        adaptateur.clear();
-        coefficients.clear();
-        parcours.clear();
-        ajouterGroupe(R.id.commun, R.string.commun, R.array.tronc_commun, R.array.coef_tronc_commun);
-        ajouterGroupe(R.id.parcours_a, R.string.parcours_a, R.array.parcours_A, R.array.coef_parcours_A);
-        ajouterGroupe(R.id.parcours_d, R.string.parcours_d, R.array.parcours_B, R.array.coef_parcours_B);
-        adaptateur.notifyDataSetChanged();
-        barre.setSubtitle(filtre == R.id.toutes ? R.string.toutes : parcours.get(0));
+    public void clicAnnuler(View vue) {
+        effacer(noms);
+        postal.setText("");
     }
 
-    private void ajouterGroupe(int option, int libelle, int nomsId, int coefficientsId) {
-        if (filtre != R.id.toutes && filtre != option) return;
-        String[] noms = getResources().getStringArray(nomsId);
-        int[] valeurs = getResources().getIntArray(coefficientsId);
-        for (int i = 0; i < noms.length; i++) {
-            adaptateur.add(noms[i]);
-            coefficients.add(valeurs[i]);
-            parcours.add(libelle);
+    public void clicAnnulerCode(View vue) {
+        effacer(codes);
+        departement.setText("");
+        commune.setText("");
+    }
+
+    public void clicRechercher(View vue) {
+        effacer(noms);
+        String cp = postal.getText().toString().trim();
+        if (!cp.matches("[0-9]{5}")) {
+            message(cp.isEmpty() ? "Renseignez le code postal." : "Le code postal doit contenir cinq chiffres.");
+            return;
         }
+        rechercher("communes?fields=nom&codePostal=" + cp, noms, null);
     }
 
-    private String getParcours(int position) {
-        return getString(parcours.get(position));
-    }
-
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.menu_general, menu);
-        return true;
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        int id = item.getItemId();
-        if (id == R.id.toutes || id == R.id.commun || id == R.id.parcours_a || id == R.id.parcours_d) {
-            afficher(id);
-            return true;
+    public void clicRechercherCode(View vue) {
+        effacer(codes);
+        String dep = departement.getText().toString().trim().toUpperCase(Locale.ROOT);
+        String ville = commune.getText().toString().trim();
+        if (!dep.matches("0[1-9]|[1-8][0-9]|9[0-5]|2[AB]|97[1-46]") || dep.equals("20")) {
+            message(dep.isEmpty() ? "Renseignez le département." : "Numéro de département invalide.");
+            return;
         }
-        return super.onOptionsItemSelected(item);
-    }
-
-    @Override
-    public void onCreateContextMenu(ContextMenu menu, View vue, ContextMenu.ContextMenuInfo info) {
-        super.onCreateContextMenu(menu, vue, info);
-        int position = ((AdapterView.AdapterContextMenuInfo) info).position;
-        menu.setHeaderTitle(adaptateur.getItem(position));
-        getMenuInflater().inflate(R.menu.menu_contextuel, menu);
-    }
-
-    @Override
-    public boolean onContextItemSelected(MenuItem item) {
-        int id = item.getItemId();
-        if (id == R.id.annuler) return true;
-        int position = ((AdapterView.AdapterContextMenuInfo) item.getMenuInfo()).position;
-        String nom = adaptateur.getItem(position);
-        String message;
-        if (id == R.id.voir_coefficient) {
-            message = getString(R.string.message_toast_coef, nom, coefficients.get(position) / 10.0);
-        } else if (id == R.id.voir_parcours) {
-            message = getString(R.string.message_parcours, nom, getParcours(position));
-        } else {
-            return super.onContextItemSelected(item);
+        if (ville.isEmpty()) {
+            message("Renseignez la commune.");
+            return;
         }
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
-        return true;
+        rechercher("departements/" + dep + "/communes?fields=nom,codesPostaux", codes, ville);
+    }
+
+    private static String normaliser(String nom) {
+        return Normalizer.normalize(nom, Normalizer.Form.NFD).toLowerCase(Locale.ROOT)
+                .replaceAll("\\p{M}+", "").replaceAll("[-’'\\s]+", " ").trim();
+    }
+
+    private void rechercher(String chemin, TextView resultat, String ville) {
+        JsonArrayRequest requete = new JsonArrayRequest(Request.Method.GET, API + chemin, null, lignes -> {
+            Set<String> valeurs = new TreeSet<>();
+            try {
+                for (int i = 0; i < lignes.length(); i++) {
+                    JSONObject ligne = lignes.getJSONObject(i);
+                    String nom = ligne.getString("nom");
+                    if (ville == null) {
+                        valeurs.add(nom);
+                    } else if (normaliser(ville).equals(normaliser(nom))) {
+                        JSONArray postaux = ligne.getJSONArray("codesPostaux");
+                        for (int k = 0; k < postaux.length(); k++) valeurs.add(postaux.getString(k));
+                    }
+                }
+                if (valeurs.isEmpty()) {
+                    message(ville == null ? "Aucune commune ne possède ce code postal."
+                            : getString(R.string.code_postal_non_trouve, ville));
+                } else {
+                    resultat.setText(String.join("\n", valeurs));
+                }
+            } catch (JSONException e) {
+                message("La réponse du serveur est illisible.");
+            }
+        }, this::erreur);
+        requete.setTag(resultat);
+        file.add(requete);
+    }
+
+    private void erreur(VolleyError erreur) {
+        if (erreur instanceof TimeoutError) message("Le délai de réponse est dépassé.");
+        else if (erreur.networkResponse != null) message("Erreur HTTP " + erreur.networkResponse.statusCode);
+        else if (erreur instanceof ParseError) message("La réponse du serveur est illisible.");
+        else message(getString(R.string.message_erreur_connexion));
+    }
+
+    private void message(String texte) {
+        Toast.makeText(this, texte, Toast.LENGTH_LONG).show();
+    }
+
+    @Override
+    protected void onDestroy() {
+        file.cancelAll(requete -> true);
+        file.stop();
+        super.onDestroy();
     }
 }

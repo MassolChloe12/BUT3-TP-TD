@@ -10,6 +10,8 @@
 
     <dimen name="taille_libelle_bouton">15sp</dimen>
 
-    <dimen name="taille_titre">20sp</dimen>
+    <dimen name="taille_titre">18sp</dimen>
 
+    <dimen name="hauteur_barre">2dp</dimen>
+    <dimen name="tres_petite_marge">5dp</dimen>
 </resources>
