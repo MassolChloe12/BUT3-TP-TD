@@ -1,8 +1,3 @@
-/*  ==================================================================== */
-/*             Ci-dessous le code d'une classe à ajouter au projet       */
-/*  ==================================================================== */
-
-
 package com.example.introduction2025;
 
 import com.android.volley.toolbox.HurlStack;
@@ -22,17 +17,15 @@ public class GestionProxy extends HurlStack {
     /**  Adresse du proxy de l'IUT */
     private static final String PROXY_ADDRESSE = "193.54.203.134";
 
-    /** Numéro du port du proxy de l'IUT */
+	/** Numéro du port du proxy de l'IUT */
     private static final int PROXY_PORT = 8080;
 
     @Override
     protected HttpURLConnection createConnection(URL url) throws IOException {
 
-        // création d'un proxy avec les info. de l'IUT
+		// création d'un proxy avec les info. de l'IUT
         Proxy proxy = new Proxy(Proxy.Type.HTTP,
                 InetSocketAddress.createUnresolved(PROXY_ADDRESSE, PROXY_PORT));
         return (HttpURLConnection) url.openConnection(proxy);
     }
 }
-
-

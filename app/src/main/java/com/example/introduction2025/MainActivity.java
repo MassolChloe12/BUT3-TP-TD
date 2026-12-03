@@ -1,266 +1,134 @@
-/*
- *  Interrogation du Web service geo.api.gouv.fr
- *  Exemple d'utilisation d'un Web service en consultation              03/23
- */
 package com.example.introduction2025;
-
-import androidx.appcompat.app.AppCompatActivity;
 
 import android.os.Bundle;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
-import com.android.volley.Request;
-import com.android.volley.RequestQueue;
-import com.android.volley.Response;
-import com.android.volley.VolleyError;
+import androidx.appcompat.app.AppCompatActivity;
+import com.android.volley.*;
 import com.android.volley.toolbox.JsonArrayRequest;
-import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.Volley;
+import org.json.*;
+import java.text.Normalizer;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-import java.io.UnsupportedEncodingException;
-import java.net.URLEncoder;
-
-
-/**
- * TODO
- * @author
- * @version 1.0
- */
 public class MainActivity extends AppCompatActivity {
-
-
-    /**
-     * URL pour consulter les informations relatives à un code postal
-     */
-    private static final String URL_COMMUNE = "https://geo.api.gouv.fr/communes?codePostal=%s";
-
-    /**
-     * URL pour consulter les communes d'un département
-     */
-    private static final String URL_DEPARTEMENT = "https://geo.api.gouv.fr/departements/%s/communes";
-
-
-    /**
-     * Zone de saisie du code postal
-     */
-    private EditText saisieCodePostal;
-
-    /**
-     * Zone de saisie du département
-     */
-    private EditText saisieDepartement;
-
-    /**
-     * Zone de saisie de la commune
-     */
-    private EditText saisieCommune;
-
-    /**
-     * Zone pour afficher le résultat de la recherche (liste communes)
-     */
-    private TextView zoneResultatCommune;
-
-    /**
-     * Zone pour afficher le résultat de la recherche (code postal)
-     */
-    private TextView zoneResultatCode;
-
-    /**
-     * File d'attente
-     */
-    private RequestQueue fileRequete;
-
+    private static final String API = "https://geo.api.gouv.fr/";
+    private RequestQueue file;
+    private EditText postal, departement, commune;
+    private TextView noms, codes;
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    protected void onCreate(Bundle etat) {
+        super.onCreate(etat);
         setContentView(R.layout.activity_main);
-
-        // widgets recherche commune à partir du code postal
-        saisieCodePostal = findViewById(R.id.saisie_code_postal);
-        zoneResultatCommune = findViewById(R.id.zone_resultat);
-
-        // widgets recherche code postal à partir de département et commune
-        saisieDepartement = findViewById(R.id.saisie_departement);
-        saisieCommune = findViewById(R.id.saisie_commune);
-        zoneResultatCode = findViewById(R.id.zone_resultat_code);
+        View contenu = findViewById(android.R.id.content);
+        contenu.setOnApplyWindowInsetsListener((vue, insets) -> {
+            vue.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            return insets;
+        });
+        postal = findViewById(R.id.saisie_code_postal);
+        departement = findViewById(R.id.saisie_departement);
+        commune = findViewById(R.id.saisie_commune);
+        noms = findViewById(R.id.zone_resultat);
+        codes = findViewById(R.id.zone_resultat_code);
+        file = BuildConfig.PROXY_IUT ? Volley.newRequestQueue(this, new GestionProxy())
+                : Volley.newRequestQueue(this);
     }
 
-
-
-    /* ================================================================================
-     *                     RECHERCHE COMMUNES A PARTIR DU CODE POSTAL
-     * ================================================================================
-     */
-
-    /**
-     * Efface toutes les zones de saisie et de résultat
-     *
-     * @param view Bouton à l'origine du clic
-     */
-    public void clicAnnuler(View view) {
-        saisieCodePostal.setText("");
-        zoneResultatCommune.setText("");
+    private void effacer(TextView resultat) {
+        file.cancelAll(resultat);
+        resultat.setText("");
     }
 
-    /**
-     * Invoquée lors du clic sur le bouton rechercher
-     *
-     * @param view Bouton à l'origine du clic
-     */
-    public void clicRechercher(View view) {
-        if (saisieCodePostal.getText().toString().trim().isEmpty()) {
-            Toast.makeText(this, R.string.message_saisie_manquante, Toast.LENGTH_LONG).show();
+    public void clicAnnuler(View vue) {
+        effacer(noms);
+        postal.setText("");
+    }
+
+    public void clicAnnulerCode(View vue) {
+        effacer(codes);
+        departement.setText("");
+        commune.setText("");
+    }
+
+    public void clicRechercher(View vue) {
+        effacer(noms);
+        String cp = postal.getText().toString().trim();
+        if (!cp.matches("[0-9]{5}")) {
+            message(cp.isEmpty() ? "Renseignez le code postal." : "Le code postal doit contenir cinq chiffres.");
             return;
         }
-
-        try {
-            String codePostal = URLEncoder.encode(saisieCodePostal.getText().toString(), "UTF-8");
-            String url = String.format(URL_COMMUNE, codePostal);
-
-            JsonArrayRequest requeteVolley = new JsonArrayRequest(Request.Method.GET, url, null,
-                    new Response.Listener<JSONArray>() {
-                        @Override
-                        public void onResponse(JSONArray reponse) {
-                            renseignerResultatCommune(reponse);
-                        }
-                    },
-                    new Response.ErrorListener() {
-                        @Override
-                        public void onErrorResponse(VolleyError erreur) {
-                            zoneResultatCommune.setText(R.string.message_erreur);
-                            Toast.makeText(MainActivity.this, R.string.message_erreur_connexion, Toast.LENGTH_LONG).show();
-                        }
-                    });
-            getFileRequete().add(requeteVolley);
-        } catch (UnsupportedEncodingException erreur) {
-            Toast.makeText(this, R.string.message_erreur_encodage, Toast.LENGTH_LONG).show();
-        }
+        rechercher("communes?fields=nom&codePostal=" + cp, noms, null);
     }
 
-    public void renseignerResultatCommune(JSONArray reponse) {
-        try {
-            if (reponse.length() == 0) {
-                zoneResultatCommune.setText(R.string.message_non_trouve);
-                return;
-            }
-
-            StringBuilder resultatFormate = new StringBuilder();
-            JSONObject commune;
-            for (int i = 0; i < reponse.length(); i++) {
-                commune = reponse.getJSONObject(i);
-                resultatFormate.append(" . ").append(commune.getString("nom"));
-            }
-
-            zoneResultatCommune.setText(resultatFormate.toString());
-        } catch (JSONException erreur) {
-            Toast.makeText(this, R.string.message_non_trouve, Toast.LENGTH_LONG).show();
-        }
-    }
-
-
-
-
-
-
-
-    /* ================================================================================
-     *                     RECHERCHE CODE POSTAL A PARTIR DE COMMUNE
-     * ================================================================================
-     */
-
-    /**
-     * Efface toutes les zones de saisie et de résultat (recherche code postal)
-     *
-     * @param view Bouton à l'origine du clic
-     */
-    public void clicAnnulerCode(View view) {
-        saisieDepartement.setText("");
-        saisieCommune.setText("");
-        zoneResultatCode.setText("");
-    }
-
-
-    /**
-     * Invoquée lors du clic sur le bouton rechercher un code postal
-     *
-     * @param view Bouton à l'origine du clic
-     */
-    public void clicRechercherCode(View view) {
-        if (saisieDepartement.getText().toString().trim().isEmpty() || saisieCommune.getText().toString().trim().isEmpty()) {
-            Toast.makeText(this, R.string.message_saisie_manquante, Toast.LENGTH_LONG).show();
+    public void clicRechercherCode(View vue) {
+        effacer(codes);
+        String dep = departement.getText().toString().trim().toUpperCase(Locale.ROOT);
+        String ville = commune.getText().toString().trim();
+        if (!dep.matches("0[1-9]|[1-8][0-9]|9[0-5]|2[AB]|97[1-46]") || dep.equals("20")) {
+            message(dep.isEmpty() ? "Renseignez le département." : "Numéro de département invalide.");
             return;
         }
-
-        try {
-            String departement = URLEncoder.encode(saisieDepartement.getText().toString(), "UTF-8");
-            String url = String.format(URL_DEPARTEMENT, departement);
-
-            JsonArrayRequest requeteVolley = new JsonArrayRequest(Request.Method.GET, url, null,
-                    new Response.Listener<JSONArray>() {
-                        @Override
-                        public void onResponse(JSONArray reponse) {
-                            setZoneResultatCodeAvecObjetJson(reponse);
-                        }
-                    },
-                    new Response.ErrorListener() {
-                        @Override
-                        public void onErrorResponse(VolleyError erreur) {
-                            zoneResultatCode.setText(R.string.message_erreur);
-                            Toast.makeText(MainActivity.this, R.string.message_erreur_connexion, Toast.LENGTH_LONG).show();
-                        }
-                    });
-            getFileRequete().add(requeteVolley);
-        } catch (UnsupportedEncodingException erreur) {
-            Toast.makeText(this, R.string.message_erreur_encodage, Toast.LENGTH_LONG).show();
+        if (ville.isEmpty()) {
+            message("Renseignez la commune.");
+            return;
         }
+        rechercher("departements/" + dep + "/communes?fields=nom,codesPostaux", codes, ville);
     }
 
-    public void setZoneResultatCodeAvecObjetJson(JSONArray reponse) {
-        String communeRecherche = saisieCommune.getText().toString();
+    private static String normaliser(String nom) {
+        return Normalizer.normalize(nom, Normalizer.Form.NFD).toLowerCase(Locale.ROOT)
+                .replaceAll("\\p{M}+", "").replaceAll("[-’'\\s]+", " ").trim();
+    }
 
-        try {
-            if (reponse.length() == 0) {
-                zoneResultatCode.setText(R.string.message_non_trouve_code);
-                return;
-            }
-
-            StringBuilder resultatFormate = new StringBuilder();
-            JSONObject commune;
-            for (int i = 0; i < reponse.length(); i++) {
-                commune = reponse.getJSONObject(i);
-
-                if (communeRecherche.equalsIgnoreCase(commune.getString("nom"))) {
-                    JSONArray codesPostaux = commune.getJSONArray("codesPostaux");
-                    for (int j = 0; j < codesPostaux.length(); j++) {
-                        resultatFormate.append(codesPostaux.getString(j)).append(" ");
+    private void rechercher(String chemin, TextView resultat, String ville) {
+        JsonArrayRequest requete = new JsonArrayRequest(Request.Method.GET, API + chemin, null, lignes -> {
+            Set<String> valeurs = new TreeSet<>();
+            try {
+                for (int i = 0; i < lignes.length(); i++) {
+                    JSONObject ligne = lignes.getJSONObject(i);
+                    String nom = ligne.getString("nom");
+                    if (ville == null) {
+                        valeurs.add(nom);
+                    } else if (normaliser(ville).equals(normaliser(nom))) {
+                        JSONArray postaux = ligne.getJSONArray("codesPostaux");
+                        for (int k = 0; k < postaux.length(); k++) valeurs.add(postaux.getString(k));
                     }
                 }
+                if (valeurs.isEmpty()) {
+                    message(ville == null ? "Aucune commune ne possède ce code postal."
+                            : getString(R.string.code_postal_non_trouve, ville));
+                } else {
+                    resultat.setText(String.join("\n", valeurs));
+                }
+            } catch (JSONException e) {
+                message("La réponse du serveur est illisible.");
             }
-
-            if (resultatFormate.length() == 0) {
-                zoneResultatCode.setText(R.string.message_non_trouve_code);
-            } else {
-                zoneResultatCode.setText(resultatFormate.toString());
-            }
-        } catch (JSONException erreur) {
-            Toast.makeText(this, R.string.message_non_trouve_code, Toast.LENGTH_LONG).show();
-        }
+        }, this::erreur);
+        requete.setTag(resultat);
+        file.add(requete);
     }
 
+    private void erreur(VolleyError erreur) {
+        if (erreur instanceof TimeoutError) message("Le délai de réponse est dépassé.");
+        else if (erreur.networkResponse != null) message("Erreur HTTP " + erreur.networkResponse.statusCode);
+        else if (erreur instanceof ParseError) message("La réponse du serveur est illisible.");
+        else message(getString(R.string.message_erreur_connexion));
+    }
 
-    private RequestQueue getFileRequete() {
-        if (fileRequete == null) {
+    private void message(String texte) {
+        Toast.makeText(this, texte, Toast.LENGTH_LONG).show();
+    }
 
-            // notez en argument la présence d'un objet pour gérer le proxy
-            fileRequete = Volley.newRequestQueue(this, new GestionProxy());
-        }
-        // sinon
-        return fileRequete;
+    @Override
+    protected void onDestroy() {
+        file.cancelAll(requete -> true);
+        file.stop();
+        super.onDestroy();
     }
 }
